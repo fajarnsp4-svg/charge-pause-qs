@@ -30,8 +30,8 @@ public class PauseTileService extends TileService {
         new Thread(() -> {
             Su.State s = Su.toggleAndRead(wantPause);
             Tile t = getQsTile();
-            if (t != null) apply(t, s.paused, s.available);
-            BatteryOverlayService.sync(PauseTileService.this, s.paused, s.overlay);
+            if (t != null) apply(t, s.paused(), s.available());
+            BatteryOverlayService.sync(PauseTileService.this, s.paused(), s.overlay());
         }).start();
     }
 
@@ -39,7 +39,7 @@ public class PauseTileService extends TileService {
         new Thread(() -> {
             Su.State s = Su.readState();
             Tile t = getQsTile();
-            if (t != null) apply(t, s.paused, s.available);
+            if (t != null) apply(t, s.paused(), s.available());
         }).start();
     }
 
