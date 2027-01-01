@@ -6,6 +6,12 @@ import android.service.quicksettings.TileService;
 public class PauseTileService extends TileService {
 
     @Override
+    public void onTileAdded() {
+        super.onTileAdded();
+        refresh();
+    }
+
+    @Override
     public void onStartListening() {
         super.onStartListening();
         refresh();
@@ -14,25 +20,37 @@ public class PauseTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
+        Tile tile = getQsTile();
+        if (tile == null) return;
+
+        // Optimistic: ubah tampilan tile seketika di main thread, tanpa menunggu su.
+        final boolean wantPause = tile.getState() != Tile.STATE_ACTIVE;
+        apply(tile, wantPause, true);
+
         new Thread(() -> {
-            Su.toggle();
-            refresh();
-            BatteryOverlayService.sync(this);
+            Su.State s = Su.toggleAndRead(wantPause);
+            Tile t = getQsTile();
+            if (t != null) apply(t, s.paused, s.available);
+            BatteryOverlayService.sync(PauseTileService.this, s.paused, s.overlay);
         }).start();
     }
 
     private void refresh() {
-        Tile tile = getQsTile();
-        if (tile == null) return;
-        boolean paused = Su.isPaused();
-        boolean available = Su.isAvailable();
-        tile.setLabel("Jeda Isi Daya");
+        new Thread(() -> {
+            Su.State s = Su.readState();
+            Tile t = getQsTile();
+            if (t != null) apply(t, s.paused, s.available);
+        }).start();
+    }
+
+    private static void apply(Tile tile, boolean paused, boolean available) {
+        tile.setLabel("Bypass Charging");
         if (!available) {
             tile.setState(Tile.STATE_UNAVAILABLE);
             tile.setSubtitle("Node tidak ada");
         } else if (paused) {
             tile.setState(Tile.STATE_ACTIVE);
-            tile.setSubtitle("Pengisian dijeda");
+            tile.setSubtitle("Bypass aktif");
         } else {
             tile.setState(Tile.STATE_INACTIVE);
             tile.setSubtitle("Mengisi normal");

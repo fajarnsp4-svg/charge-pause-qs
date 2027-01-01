@@ -2,12 +2,36 @@ package com.opencode.charge_pause_qs;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 public final class Su {
     private Su() {}
+
+    private static final String CTL = "/data/adb/modules/charge_pause/scripts/control.sh";
+    private static final String OVERLAY_FLAG = "/data/adb/modules/charge_pause/state/overlay_enabled";
+    private static final String BAT = "/sys/class/power_supply/battery";
+
+    private static final String SNAPSHOT_CMD =
+            "sh " + CTL + " state; "
+            + "echo overlay=$(cat " + OVERLAY_FLAG + " 2>/dev/null); "
+            + "echo capacity=$(cat " + BAT + "/capacity 2>/dev/null); "
+            + "echo current_now=$(cat " + BAT + "/current_now 2>/dev/null)";
+
+    public static final class State {
+        public final boolean available;
+        public final boolean paused;
+        public final boolean overlay;
+        public final String capacity;
+        public final String currentMa;
+
+        State(boolean available, boolean paused, boolean overlay, String capacity, String currentMa) {
+            this.available = available;
+            this.paused = paused;
+            this.overlay = overlay;
+            this.capacity = capacity;
+            this.currentMa = currentMa;
+        }
+    }
 
     public static final class Result {
         public final int code;
@@ -37,34 +61,42 @@ public final class Su {
         }
     }
 
-    public static String get(String key, String def) {
-        Result r = run("sh /data/adb/modules/charge_pause/scripts/control.sh state");
-        for (String line : r.out.split("\n")) {
+    /** Satu pemanggilan su untuk seluruh status + flag overlay + baterai. */
+    public static State readState() {
+        return parse(run(SNAPSHOT_CMD).out);
+    }
+
+    /** Satu pemanggilan su: eksekusi toggle lalu baca status final. */
+    public static State toggleAndRead(boolean wantPause) {
+        String verb = wantPause ? "pause" : "resume";
+        return parse(run("sh " + CTL + " " + verb + " >/dev/null 2>&1; " + SNAPSHOT_CMD).out);
+    }
+
+    private static State parse(String out) {
+        boolean available = false;
+        boolean paused = false;
+        boolean overlay = false;
+        String capacity = "?";
+        String currentMa = "";
+        for (String line : out.split("\n")) {
             int eq = line.indexOf('=');
-            if (eq > 0 && line.substring(0, eq).trim().equals(key)) {
-                return line.substring(eq + 1).trim();
+            if (eq <= 0) continue;
+            String k = line.substring(0, eq).trim();
+            String v = line.substring(eq + 1).trim();
+            switch (k) {
+                case "available": available = "1".equals(v); break;
+                case "paused": paused = "1".equals(v); break;
+                case "overlay": overlay = "1".equals(v); break;
+                case "capacity": capacity = v.isEmpty() ? "?" : v; break;
+                case "current_now":
+                    try {
+                        long raw = Long.parseLong(v);
+                        currentMa = String.valueOf(Math.abs(raw) > 10000 ? raw / 1000 : raw);
+                    } catch (NumberFormatException ignored) {}
+                    break;
+                default: break;
             }
         }
-        return def;
-    }
-
-    public static boolean isPaused() {
-        return "1".equals(get("paused", "0"));
-    }
-
-    public static boolean isAvailable() {
-        return "1".equals(get("available", "0"));
-    }
-
-    public static Result pause() {
-        return run("sh /data/adb/modules/charge_pause/scripts/control.sh pause");
-    }
-
-    public static Result resume() {
-        return run("sh /data/adb/modules/charge_pause/scripts/control.sh resume");
-    }
-
-    public static Result toggle() {
-        return isPaused() ? resume() : pause();
+        return new State(available, paused, overlay, capacity, currentMa);
     }
 }
