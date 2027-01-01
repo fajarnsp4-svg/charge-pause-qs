@@ -208,8 +208,8 @@ public class BatteryOverlayService extends Service {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.x = 0;
-        params.y = dp(36);
+        params.x = -dp(32);
+        params.y = 0;
 
         root.setOnTouchListener(this::onOverlayTouch);
         try {
