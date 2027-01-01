@@ -3,7 +3,7 @@ package com.opencode.charge_pause_qs;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-public class PauseTileService extends TileService {
+public class ChargeTileService extends TileService {
 
     @Override
     public void onTileAdded() {
@@ -31,7 +31,7 @@ public class PauseTileService extends TileService {
             Su.State s = Su.toggleAndRead(wantPause);
             Tile t = getQsTile();
             if (t != null) apply(t, s.paused(), s.available());
-            BatteryOverlayService.sync(PauseTileService.this, s.paused(), s.overlay());
+            BatteryOverlayService.sync(ChargeTileService.this, s.paused(), s.overlay());
         }).start();
     }
 

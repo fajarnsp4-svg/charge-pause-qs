@@ -14,7 +14,7 @@
         android:supportsRtl="true">
 
         <service
-            android:name=".PauseTileService"
+            android:name=".ChargeTileService"
             android:exported="true"
             android:icon="@drawable/ic_battery_tile"
             android:label="@string/tile_label"
