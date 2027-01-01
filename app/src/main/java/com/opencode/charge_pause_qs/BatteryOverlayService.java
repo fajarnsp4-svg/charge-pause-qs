@@ -44,10 +44,8 @@ public class BatteryOverlayService extends Service {
     private WindowManager wm;
     private View overlayView;
     private WindowManager.LayoutParams params;
-    private TextView titleText;
     private TextView currentText;
     private TextView tempText;
-    private TextView subText;
     private CurrentGraph graph;
     private boolean loop = false;
     private boolean showingPermNotif = false;
@@ -138,24 +136,8 @@ public class BatteryOverlayService extends Service {
 
         String mA = s.batMa();
         String sign = mA.startsWith("-") ? "" : "+";
-        titleText.setText("Bypass Charging  •  " + (s.paused() ? "ON" : "OFF"));
-        titleText.setTextColor(s.paused() ? Color.parseColor("#FF8C66") : Color.parseColor("#9BE7A0"));
         currentText.setText("Arus " + sign + mA + " mA");
         tempText.setText("Suhu " + s.tempC() + "°C");
-
-        String src = s.get("ext_label", "");
-        String v = s.get("ext_v_mv", "");
-        String i = s.get("ext_i_ma", "");
-        String srcText = src.isEmpty() ? "" : src;
-        if (!v.isEmpty()) {
-            try { srcText += (srcText.isEmpty() ? "" : " ") + String.format(java.util.Locale.US, "%.2fV", Double.parseDouble(v) / 1000.0); }
-            catch (NumberFormatException ignored) {}
-        }
-        if (!i.isEmpty()) {
-            try { srcText += (srcText.isEmpty() ? "" : " • ") + String.format(java.util.Locale.US, "%.0fmA", Double.parseDouble(i)); }
-            catch (NumberFormatException ignored) {}
-        }
-        subText.setText(s.capacity() + "%" + (s.flag("ext_online") && !srcText.isEmpty() ? "  •  " + srcText : ""));
 
         try { graph.push(Float.parseFloat(mA)); } catch (NumberFormatException ignored) {}
         if (!graphLoaded && !s.history.isEmpty()) {
@@ -182,19 +164,12 @@ public class BatteryOverlayService extends Service {
         bg.setStroke(1, Color.parseColor("#55FFFFFF"));
         box.setBackground(bg);
 
-        titleText = new TextView(this);
-        titleText.setTextSize(11);
-        titleText.setTypeface(null, android.graphics.Typeface.BOLD);
-        titleText.setTextColor(Color.parseColor("#FF8C66"));
-        titleText.setPadding(0, 0, dp(18), 0);
-        box.addView(titleText);
-
         LinearLayout metrics = new LinearLayout(this);
         metrics.setOrientation(LinearLayout.HORIZONTAL);
         metrics.setGravity(Gravity.CENTER_VERTICAL);
 
         currentText = new TextView(this);
-        currentText.setTextSize(15);
+        currentText.setTextSize(14);
         currentText.setTypeface(null, android.graphics.Typeface.BOLD);
         currentText.setTextColor(Color.WHITE);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -203,19 +178,14 @@ public class BatteryOverlayService extends Service {
         tempText = new TextView(this);
         tempText.setTextSize(12);
         tempText.setTextColor(Color.parseColor("#FFCC99"));
+        tempText.setPadding(0, 0, dp(16), 0);
         metrics.addView(tempText);
         box.addView(metrics);
 
         graph = new CurrentGraph(this);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
-        gl.topMargin = dp(6);
+        gl.topMargin = dp(4);
         box.addView(graph, gl);
-
-        subText = new TextView(this);
-        subText.setTextSize(10);
-        subText.setTextColor(Color.parseColor("#BBBBBB"));
-        subText.setPadding(0, dp(3), 0, 0);
-        box.addView(subText);
 
         TextView close = new TextView(this);
         close.setText("×");
@@ -361,7 +331,6 @@ public class BatteryOverlayService extends Service {
         private final Paint zeroPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint posPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint negPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         CurrentGraph(Context ctx) {
             super(ctx);
@@ -373,8 +342,6 @@ public class BatteryOverlayService extends Service {
             negPaint.setColor(Color.parseColor("#7BE495"));
             negPaint.setStrokeWidth(2.2f);
             negPaint.setStyle(Paint.Style.STROKE);
-            labelPaint.setColor(Color.parseColor("#99AAAAAA"));
-            labelPaint.setTextSize(ctx.getResources().getDisplayMetrics().density * 9f);
         }
 
         void push(float v) {
@@ -424,8 +391,6 @@ public class BatteryOverlayService extends Service {
             }
             float lastY = pad + ((max - data.get(data.size() - 1)) / span) * usableH;
             c.drawCircle(pad + usableW, lastY, 2.6f, data.get(data.size() - 1) >= 0 ? posPaint : negPaint);
-            c.drawText(String.valueOf(Math.round(max)), 2, pad + 9, labelPaint);
-            c.drawText(String.valueOf(Math.round(min)), 2, h - 2, labelPaint);
         }
     }
 }
