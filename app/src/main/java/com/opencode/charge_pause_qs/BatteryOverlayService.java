@@ -136,7 +136,7 @@ public class BatteryOverlayService extends Service {
 
         String mA = s.batMa();
         String sign = mA.startsWith("-") ? "" : "+";
-        currentText.setText("Arus " + sign + mA + " mA");
+        currentText.setText(sign + mA + " mA");
         tempText.setText("Suhu " + s.tempC() + "°C");
 
         try { graph.push(Float.parseFloat(mA)); } catch (NumberFormatException ignored) {}
