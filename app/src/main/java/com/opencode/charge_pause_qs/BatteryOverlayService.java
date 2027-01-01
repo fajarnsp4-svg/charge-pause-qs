@@ -63,7 +63,7 @@ public class BatteryOverlayService extends Service {
                 Su.State s = Su.readSnapshotLog();
                 h.post(() -> {
                     if (!loop) return;
-                    if (!s.paused() || !s.overlay()) {
+                    if (!s.overlay()) {
                         stopSelf();
                         return;
                     }
@@ -75,15 +75,13 @@ public class BatteryOverlayService extends Service {
     };
 
     public static void sync(Context ctx) {
-        new Thread(() -> {
-            Su.State s = Su.readState();
-            sync(ctx, s.paused(), s.overlay());
-        }).start();
+        new Thread(() -> sync(ctx, Su.readState().overlay())).start();
     }
 
-    public static void sync(Context ctx, boolean paused, boolean overlayOn) {
+    /** Overlay mengikuti checkbox "overlay" di WebUI, terlepas dari status bypass. */
+    public static void sync(Context ctx, boolean overlayOn) {
         Intent i = new Intent(ctx, BatteryOverlayService.class);
-        if (paused && overlayOn) {
+        if (overlayOn) {
             try {
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
                 else ctx.startService(i);
@@ -260,7 +258,7 @@ public class BatteryOverlayService extends Service {
                         Su.State s = Su.toggleAndRead(wantPause);
                         h.post(() -> {
                             if (loop) render(s);
-                            BatteryOverlayService.sync(BatteryOverlayService.this, s.paused(), s.overlay());
+                            BatteryOverlayService.sync(BatteryOverlayService.this, s.overlay());
                         });
                     }).start();
                 } else if (overlayView != null) {

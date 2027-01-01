@@ -31,7 +31,7 @@ public class ChargeTileService extends TileService {
             Su.State s = Su.toggleAndRead(wantPause);
             Tile t = getQsTile();
             if (t != null) apply(t, s.paused(), s.available());
-            BatteryOverlayService.sync(ChargeTileService.this, s.paused(), s.overlay());
+            BatteryOverlayService.sync(ChargeTileService.this, s.overlay());
         }).start();
     }
 
