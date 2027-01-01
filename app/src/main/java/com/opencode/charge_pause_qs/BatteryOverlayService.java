@@ -155,7 +155,7 @@ public class BatteryOverlayService extends Service {
             try { srcText += (srcText.isEmpty() ? "" : " • ") + String.format(java.util.Locale.US, "%.0fmA", Double.parseDouble(i)); }
             catch (NumberFormatException ignored) {}
         }
-        subText.setText(s.capacity() + "%" + (srcText.isEmpty() ? "" : "  •  " + srcText));
+        subText.setText(s.capacity() + "%" + (s.flag("ext_online") && !srcText.isEmpty() ? "  •  " + srcText : ""));
 
         try { graph.push(Float.parseFloat(mA)); } catch (NumberFormatException ignored) {}
         if (!graphLoaded && !s.history.isEmpty()) {
