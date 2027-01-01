@@ -37,7 +37,6 @@ public class BatteryOverlayService extends Service {
     private static final String CH = "charge_pause_overlay";
     private static final int NOTIF_ID = 4401;
     private static final long INTERVAL_MS = 2000L;
-    private static final String PREF = "charge_pause_qs_prefs";
     private static final int GRAPH_MAX = 60;
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -50,10 +49,6 @@ public class BatteryOverlayService extends Service {
     private boolean loop = false;
     private boolean showingPermNotif = false;
     private boolean graphLoaded = false;
-
-    private float downX, downY;
-    private float paramX, paramY;
-    private boolean dragging = false;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -135,7 +130,7 @@ public class BatteryOverlayService extends Service {
         String mA = s.batMa();
         String sign = mA.startsWith("-") ? "" : "+";
         currentText.setText(sign + mA + " mA");
-        tempText.setText("Suhu " + s.tempC() + "°C");
+        tempText.setText(s.tempC() + "°C");
 
         try { graph.push(Float.parseFloat(mA)); } catch (NumberFormatException ignored) {}
         if (!graphLoaded && !s.history.isEmpty()) {
@@ -152,14 +147,14 @@ public class BatteryOverlayService extends Service {
     private void addOverlay() {
         if (wm == null || overlayView != null) return;
 
-        int pad = dp(10);
+        int pad = dp(6);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#D91A1C20"));
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(1, Color.parseColor("#55FFFFFF"));
+        bg.setColor(Color.parseColor("#991A1C20"));
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(1, Color.parseColor("#33FFFFFF"));
         box.setBackground(bg);
 
         LinearLayout metrics = new LinearLayout(this);
@@ -167,36 +162,36 @@ public class BatteryOverlayService extends Service {
         metrics.setGravity(Gravity.CENTER_VERTICAL);
 
         currentText = new TextView(this);
-        currentText.setTextSize(14);
+        currentText.setTextSize(12);
         currentText.setTypeface(null, android.graphics.Typeface.BOLD);
         currentText.setTextColor(Color.WHITE);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         metrics.addView(currentText, cl);
 
         tempText = new TextView(this);
-        tempText.setTextSize(12);
+        tempText.setTextSize(10);
         tempText.setTextColor(Color.parseColor("#FFCC99"));
-        tempText.setPadding(0, 0, dp(16), 0);
+        tempText.setPadding(0, 0, dp(14), 0);
         metrics.addView(tempText);
         box.addView(metrics);
 
         graph = new CurrentGraph(this);
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
-        gl.topMargin = dp(4);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32));
+        gl.topMargin = dp(2);
         box.addView(graph, gl);
 
         TextView close = new TextView(this);
         close.setText("×");
-        close.setTextSize(18);
-        close.setTextColor(Color.parseColor("#BBFFFFFF"));
-        close.setPadding(dp(8), dp(2), dp(2), dp(2));
+        close.setTextSize(14);
+        close.setTextColor(Color.parseColor("#AAFFFFFF"));
+        close.setPadding(dp(4), dp(1), dp(1), dp(1));
         close.setOnClickListener(v -> {
             Su.setOverlayFlag(false);
             stopSelf();
         });
 
         FrameLayout root = new FrameLayout(this);
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(168), FrameLayout.LayoutParams.WRAP_CONTENT);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(126), FrameLayout.LayoutParams.WRAP_CONTENT);
         root.addView(box, bp);
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -210,13 +205,11 @@ public class BatteryOverlayService extends Service {
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.START;
-        android.content.SharedPreferences prefs = getSharedPreferences(PREF, MODE_PRIVATE);
-        params.x = prefs.getInt("x", dp(16));
-        params.y = prefs.getInt("y", dp(180));
+        params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        params.x = 0;
+        params.y = dp(36);
 
         root.setOnTouchListener(this::onOverlayTouch);
         try {
@@ -229,46 +222,21 @@ public class BatteryOverlayService extends Service {
 
     @SuppressLint("ClickableViewAccessibility")
     private boolean onOverlayTouch(View v, MotionEvent e) {
-        switch (e.getAction()) {
-            case MotionEvent.ACTION_DOWN:
-                downX = e.getRawX();
-                downY = e.getRawY();
-                paramX = params.x;
-                paramY = params.y;
-                dragging = false;
-                return true;
-            case MotionEvent.ACTION_MOVE: {
-                float dx = e.getRawX() - downX;
-                float dy = e.getRawY() - downY;
-                if (!dragging && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dragging = true;
-                if (dragging && overlayView != null) {
-                    params.x = (int) (paramX + dx);
-                    params.y = (int) (paramY + dy);
-                    try { wm.updateViewLayout(overlayView, params); } catch (Exception ignored) {}
-                }
-                return true;
-            }
-            case MotionEvent.ACTION_UP:
-                if (!dragging) {
-                    Su.State now = Su.readState();
-                    boolean wantPause = !now.paused();
-                    if (currentText != null) currentText.setText("Mengubah...");
-                    h.postDelayed(tick, 50);
-                    new Thread(() -> {
-                        Su.State s = Su.toggleAndRead(wantPause);
-                        h.post(() -> {
-                            if (loop) render(s);
-                            BatteryOverlayService.sync(BatteryOverlayService.this, s.overlay());
-                        });
-                    }).start();
-                } else if (overlayView != null) {
-                    getSharedPreferences(PREF, MODE_PRIVATE).edit()
-                            .putInt("x", params.x).putInt("y", params.y).apply();
-                }
-                return true;
-            default:
-                return false;
+        // Posisi fixed: hanya tangkap ketukan untuk toggle bypass.
+        if (e.getAction() == MotionEvent.ACTION_UP) {
+            Su.State now = Su.readState();
+            boolean wantPause = !now.paused();
+            if (currentText != null) currentText.setText("...");
+            h.postDelayed(tick, 50);
+            new Thread(() -> {
+                Su.State s = Su.toggleAndRead(wantPause);
+                h.post(() -> {
+                    if (loop) render(s);
+                    BatteryOverlayService.sync(BatteryOverlayService.this, s.overlay());
+                });
+            }).start();
         }
+        return true;
     }
 
     private void removeOverlay() {
