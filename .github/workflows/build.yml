@@ -37,11 +37,17 @@ jobs:
           gradle --version
           gradle :app:assembleDebug
 
-      - name: Upload artifact
+      - name: Package KSU module
+        run: |
+          (cd module && zip -r ../charge_pause.zip .)
+
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: charge-pause-qs-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: charge-pause-qs
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            charge_pause.zip
 
       - name: Publish rolling release
         if: github.event_name != 'pull_request'
@@ -50,6 +56,6 @@ jobs:
         run: |
           TAG=latest
           gh release delete "$TAG" -y --cleanup-tag || true
-          gh release create "$TAG" app/build/outputs/apk/debug/*.apk \
-            -t "charge-pause-qs latest" \
+          gh release create "$TAG" app/build/outputs/apk/debug/*.apk charge_pause.zip \
+            -t "charge_pause + Bypass Charging QS latest" \
             -n "Auto build dari $GITHUB_SHA"

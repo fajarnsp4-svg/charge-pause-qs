@@ -1,0 +1,392 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --card: #1a1d24;
+  --card-2: #21252e;
+  --text: #e8eaf0;
+  --muted: #9aa1b1;
+  --accent: #4ade80;
+  --danger: #f87171;
+  --border: #2c313c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 14px 14px 24px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error {
+  background: rgba(248, 113, 113, .12);
+  border: 1px solid rgba(248, 113, 113, .4);
+  color: #fecaca;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  margin: 10px 0;
+}
+
+.card {
+  margin-top: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.card.paused {
+  background: linear-gradient(145deg, #31191d, var(--card));
+  border-color: rgba(248, 113, 113, .4);
+}
+
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+/* Persentase baterai mengikuti judul kartu tanpa menambah tinggi. */
+.label-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.label-row .pct {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  margin-top: 4px;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.card.paused .value { color: var(--danger); }
+.card:not(.paused) .value { color: var(--accent); }
+
+/* CE dan QC direkatkan di samping nilai status supaya tidak menambah tinggi kartu. */
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.status-row .value {
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+
+.node-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  color: #cbd2df;
+  font-size: 10px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.node-info span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta {
+  margin-top: 6px;
+  color: #cbd2df;
+  font-size: 11.5px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+.grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.grid > div {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.grid .k {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.grid .v {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid .v.charging { color: var(--accent); }
+.grid .v.supplying { color: var(--danger); }
+
+/* Watt di dalam sel arus, dibungkus kurung.
+   Pakai grid 2 kolom: arus di kiri, watt di kanan. Karena kolom watt
+   berdiri sendiri dan rata kanan, angkanya tidak ikut bergeser saat
+   nilai mA berubah panjang (+226 -> +1026). */
+.grid .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+  row-gap: 0;
+  min-width: 0;
+}
+
+.grid .row .v {
+  min-width: 88px;      /* +1700 mA tetap muat satu baris */
+  white-space: nowrap;
+}
+
+/* Baris volt tidak butuh ruang sebesar arus, supaya suhu tetap satu baris. */
+.grid .row .v.volt {
+  min-width: 60px;
+}
+
+.grid .t {
+  margin-left: auto;
+  min-width: 0;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid .row .w {
+  margin-left: auto;    /* kalau terpaksa pindah baris, tetap rata kanan */
+  white-space: nowrap;
+}
+
+.grid .w {
+  min-width: 66px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grafik arus baterai: cukup tinggi untuk melihat arus kecil, tapi tidak
+   mendorong kartu kesehatan keluar layar. Checkbox overlay tetap sejajar
+   dengan judul, hanya ukurannya dibuat lebih kecil. */
+.graph-card { position: relative; padding: 12px 14px; }
+
+.graph-card .chart {
+  margin-top: 8px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 4px;
+}
+
+.graph-card .overlay-check {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  z-index: 1;
+  min-height: 22px;
+  padding: 2px 6px;
+  gap: 4px;
+  font-size: 9.5px;
+  background: rgba(33, 37, 46, .92);
+}
+
+.graph-card .overlay-check input {
+  width: 13px;
+  height: 13px;
+}
+
+#graph {
+  display: block;
+  width: 100%;
+  height: 104px;
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.hint b { color: var(--text); }
+
+/* Tombol dan checkbox diapungkan ke kanan supaya label, persentase, dan
+   info kesehatan kembali rapi di kiri tanpa terdorong ke bawah. */
+.health-card { position: relative; }
+
+.health-head {
+  position: relative;
+  min-height: 36px;        /* tinggi logo, supaya tidak tabrak dengan checkbox */
+}
+
+.health-head .brand {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  display: block;
+  width: 140px;
+}
+
+.health-head .brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.health-row {
+  display: block;          /* nilai tidak di-center terhadap checkbox */
+  margin-top: 4px;
+}
+
+.health-main {
+  position: relative;
+  top: -10px;
+  min-width: 0;
+}
+
+.health-row .check {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  min-height: 32px;
+  padding: 6px 9px;
+  gap: 7px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.health-row .check input {
+  width: 15px;
+  height: 15px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+button {
+  background: var(--accent);
+  color: #08130c;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button.ghost {
+  background: var(--card-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+button:disabled { opacity: .5; cursor: default; }
+
+details {
+  margin-top: 10px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+summary { cursor: pointer; font-size: 12px; }
+
+pre {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.foot {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+code {
+  color: #cbd2df;
+  font-size: 10.5px;
+}
+
+@media (max-width: 520px) {
+  .value { font-size: 21px; }
+  /* Kolom tetap berdampingan dua-dua, termasuk di layar sempit. */
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

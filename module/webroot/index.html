@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bypass Charging</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Bypass Charging</h1>
+    </header>
+
+    <div id="error" class="error" hidden></div>
+
+    <section class="card" id="card">
+      <div class="label">Status pengisian</div>
+      <div class="status-row">
+        <div class="value" id="state">—</div>
+        <div class="node-info">
+          <span id="ce">—</span>
+          <span id="qc">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label label-row">Daya saat ini <span class="pct" id="batpct">—</span></div>
+      <div class="grid">
+        <div>
+          <span class="k">Dari sumber</span>
+          <span class="row"><span class="v" id="iusb">—</span><span class="w" id="pusb"></span></span>
+        </div>
+        <div>
+          <span class="k">V input</span>
+          <span class="row"><span class="v volt" id="vusb">—</span><span class="t" id="usbtype"></span></span>
+        </div>
+        <div>
+          <span class="k">Baterai</span>
+          <span class="row"><span class="v" id="ibat">—</span><span class="w" id="pbat"></span></span>
+        </div>
+        <div>
+          <span class="k">V baterai</span>
+          <span class="row"><span class="v volt" id="vbat">—</span><span class="t" id="tempbat"></span></span>
+        </div>
+        <div>
+          <span class="k">Ke sistem</span>
+          <span class="row"><span class="v" id="isys">—</span><span class="w" id="psys"></span></span>
+        </div>
+        <div>
+          <span class="k">V sistem</span>
+          <span class="row"><span class="v volt" id="vbus">—</span><span class="t" id="temppmic"></span></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card graph-card">
+      <div class="label">Grafik arus baterai</div>
+      <label class="check overlay-check">
+        <input id="overlay" type="checkbox">
+        <span>overlay</span>
+      </label>
+      <div class="chart"><canvas id="graph"></canvas></div>
+    </section>
+
+    <section class="card health-card">
+      <div class="health-head">
+        <div class="label">Kesehatan baterai</div>
+        <div class="brand">
+          <img src="mi_logo.png" alt="Xiaomi">
+        </div>
+      </div>
+      <div class="health-row">
+        <div class="health-main">
+          <div class="value" id="health">—</div>
+          <div class="meta" id="healthmeta">—</div>
+        </div>
+        <label class="check">
+          <input id="autorefresh" type="checkbox">
+          <span>Muat ulang tiap 2 detik</span>
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+id=charge_pause
+name=Jeda Isi Daya (charge_enable)
+version=2.59
+versionCode=68
+author=OpenCode
+description=Jeda pengisian baterai via charge_enable; WebUI: arus baterai + isi / - suplai, grafik realtime arus baterai, volt sumber eksternal (USB/Wireless/UCSI), tipe sumber, daya eksternal/sistem/baterai, neraca daya dari satu snapshot atomik, kesehatan baterai 2 desimal. Wireless boost otomatis: mode_enable hidup saat jeda + sumber wireless, charge_enable tetap 0. Tanpa logger. Auto-restore saat boot.
