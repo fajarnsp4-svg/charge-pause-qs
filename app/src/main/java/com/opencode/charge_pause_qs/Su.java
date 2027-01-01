@@ -2,34 +2,62 @@ package com.opencode.charge_pause_qs;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public final class Su {
     private Su() {}
 
     private static final String CTL = "/data/adb/modules/charge_pause/scripts/control.sh";
-    private static final String OVERLAY_FLAG = "/data/adb/modules/charge_pause/state/overlay_enabled";
+    private static final String STATE_DIR = "/data/adb/modules/charge_pause/state";
+    private static final String OVERLAY_FLAG = STATE_DIR + "/overlay_enabled";
+    private static final String OVERLAY_HISTORY = STATE_DIR + "/overlay_history";
     private static final String BAT = "/sys/class/power_supply/battery";
 
-    private static final String SNAPSHOT_CMD =
-            "sh " + CTL + " state; "
-            + "echo overlay=$(cat " + OVERLAY_FLAG + " 2>/dev/null); "
+    private static final String EXTRAS =
+            "echo overlay=$(cat " + OVERLAY_FLAG + " 2>/dev/null); "
             + "echo capacity=$(cat " + BAT + "/capacity 2>/dev/null); "
             + "echo current_now=$(cat " + BAT + "/current_now 2>/dev/null)";
 
-    public static final class State {
-        public final boolean available;
-        public final boolean paused;
-        public final boolean overlay;
-        public final String capacity;
-        public final String currentMa;
+    // Sampel ringan untuk history overlay yang di-reset WebUI saat toggle dinyalakan.
+    private static final String OVERLAY_LOG =
+            "printf '%s,%s,%s\\n' \"$(date +%s)\" \"$S_BAT_MA\" \"$S_BAT_PCT\" >> " + OVERLAY_HISTORY + " 2>/dev/null; "
+            + "tail -n 600 " + OVERLAY_HISTORY + " > " + OVERLAY_HISTORY + ".tmp 2>/dev/null && "
+            + "mv " + OVERLAY_HISTORY + ".tmp " + OVERLAY_HISTORY + " 2>/dev/null; ";
 
-        State(boolean available, boolean paused, boolean overlay, String capacity, String currentMa) {
-            this.available = available;
-            this.paused = paused;
-            this.overlay = overlay;
-            this.capacity = capacity;
-            this.currentMa = currentMa;
+    public static final class State {
+        private final Map<String, String> v;
+        State(Map<String, String> v) { this.v = v; }
+
+        public String get(String key, String def) {
+            String s = v.get(key);
+            return s == null || s.isEmpty() ? def : s;
+        }
+        public boolean flag(String key) { return "1".equals(v.get(key)); }
+        public boolean available() { return flag("available"); }
+        public boolean paused() { return flag("paused"); }
+        public boolean overlay() { return flag("overlay"); }
+
+        public String capacity() { return get("bat_capacity", get("capacity", "?")); }
+
+        /** Arus baterai dalam mA; + = baterai menyuap sistem, - = sedang diisi. */
+        public String batMa() {
+            String s = v.get("bat_ma");
+            if (s != null && !s.isEmpty()) return s;
+            String raw = v.get("current_now");
+            try {
+                long n = Long.parseLong(raw);
+                return String.valueOf(Math.abs(n) > 10000 ? n / 1000 : n);
+            } catch (Exception ignored) {}
+            return "?";
+        }
+
+        public String tempC() {
+            String t = v.get("temp_bat");
+            if (t == null || t.isEmpty()) return "?";
+            try { return String.format(java.util.Locale.US, "%.1f", Double.parseDouble(t) / 10.0); }
+            catch (NumberFormatException ignored) { return t; }
         }
     }
 
@@ -61,42 +89,34 @@ public final class Su {
         }
     }
 
-    /** Satu pemanggilan su untuk seluruh status + flag overlay + baterai. */
+    /** Satu pemanggilan su, cepat (~30 ms) untuk tile. */
     public static State readState() {
-        return parse(run(SNAPSHOT_CMD).out);
+        return parse(run("sh " + CTL + " state; " + EXTRAS).out);
     }
 
-    /** Satu pemanggilan su: eksekusi toggle lalu baca status final. */
+    /** Satu pemanggilan su: toggle lalu baca status final. */
     public static State toggleAndRead(boolean wantPause) {
         String verb = wantPause ? "pause" : "resume";
-        return parse(run("sh " + CTL + " " + verb + " >/dev/null 2>&1; " + SNAPSHOT_CMD).out);
+        return parse(run("sh " + CTL + " " + verb + " >/dev/null 2>&1; " + EXTRAS).out);
+    }
+
+    /** Snapshot lengkap + tulis sampel ke overlay_history untuk overlay mengambang. */
+    public static State readSnapshotLog() {
+        return parse(run("sh " + CTL + " status; " + OVERLAY_LOG + EXTRAS).out);
+    }
+
+    public static void setOverlayFlag(boolean on) {
+        run("mkdir -p " + STATE_DIR + " && printf '%s\\n' '" + (on ? "1" : "0") + "' > " + OVERLAY_FLAG);
     }
 
     private static State parse(String out) {
-        boolean available = false;
-        boolean paused = false;
-        boolean overlay = false;
-        String capacity = "?";
-        String currentMa = "";
+        Map<String, String> v = new HashMap<>();
         for (String line : out.split("\n")) {
             int eq = line.indexOf('=');
             if (eq <= 0) continue;
             String k = line.substring(0, eq).trim();
-            String v = line.substring(eq + 1).trim();
-            switch (k) {
-                case "available": available = "1".equals(v); break;
-                case "paused": paused = "1".equals(v); break;
-                case "overlay": overlay = "1".equals(v); break;
-                case "capacity": capacity = v.isEmpty() ? "?" : v; break;
-                case "current_now":
-                    try {
-                        long raw = Long.parseLong(v);
-                        currentMa = String.valueOf(Math.abs(raw) > 10000 ? raw / 1000 : raw);
-                    } catch (NumberFormatException ignored) {}
-                    break;
-                default: break;
-            }
+            if (k.matches("[a-z_0-9]+")) v.put(k, line.substring(eq + 1).trim());
         }
-        return new State(available, paused, overlay, capacity, currentMa);
+        return new State(v);
     }
 }
