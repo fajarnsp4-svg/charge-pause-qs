@@ -2,7 +2,9 @@ package com.opencode.charge_pause_qs;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -27,11 +29,13 @@ public final class Su {
             + "CAP=$(printf '%s\\n' \"$SNAP\" | sed -n 's/^bat_capacity=//p'); "
             + "printf '%s,%s,%s\\n' \"$(date +%s)\" \"$MA\" \"$CAP\" >> " + OVERLAY_HISTORY + " 2>/dev/null; "
             + "tail -n 600 " + OVERLAY_HISTORY + " > " + OVERLAY_HISTORY + ".tmp 2>/dev/null && "
-            + "mv " + OVERLAY_HISTORY + ".tmp " + OVERLAY_HISTORY + " 2>/dev/null; ";
+            + "mv " + OVERLAY_HISTORY + ".tmp " + OVERLAY_HISTORY + " 2>/dev/null; "
+            + "tail -n 60 " + OVERLAY_HISTORY + " 2>/dev/null; ";
 
     public static final class State {
         private final Map<String, String> v;
-        State(Map<String, String> v) { this.v = v; }
+        public final List<Float> history;
+        State(Map<String, String> v, List<Float> history) { this.v = v; this.history = history; }
 
         public String get(String key, String def) {
             String s = v.get(key);
@@ -114,12 +118,20 @@ public final class Su {
 
     private static State parse(String out) {
         Map<String, String> v = new HashMap<>();
+        List<Float> history = new ArrayList<>();
         for (String line : out.split("\n")) {
+            line = line.trim();
+            // CSV overlay_history: detik,bat_ma,capacity
+            String[] csv = line.split(",");
+            if (csv.length >= 2 && csv[0].matches("\\d+")) {
+                try { history.add(Float.parseFloat(csv[1])); continue; }
+                catch (NumberFormatException ignored) {}
+            }
             int eq = line.indexOf('=');
             if (eq <= 0) continue;
             String k = line.substring(0, eq).trim();
             if (k.matches("[a-z_0-9]+")) v.put(k, line.substring(eq + 1).trim());
         }
-        return new State(v);
+        return new State(v, history);
     }
 }
