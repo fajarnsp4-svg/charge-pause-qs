@@ -20,9 +20,12 @@ public final class Su {
             + "echo capacity=$(cat " + BAT + "/capacity 2>/dev/null); "
             + "echo current_now=$(cat " + BAT + "/current_now 2>/dev/null)";
 
-    // Sampel ringan untuk history overlay yang di-reset WebUI saat toggle dinyalakan.
-    private static final String OVERLAY_LOG =
-            "printf '%s,%s,%s\\n' \"$(date +%s)\" \"$S_BAT_MA\" \"$S_BAT_PCT\" >> " + OVERLAY_HISTORY + " 2>/dev/null; "
+    // Satu snapshot status + sampel ke overlay_history (di-reset WebUI saat toggle dinyalakan).
+    private static final String SNAPSHOT_AND_LOG =
+            "SNAP=$(sh " + CTL + " status); printf '%s\\n' \"$SNAP\"; "
+            + "MA=$(printf '%s\\n' \"$SNAP\" | sed -n 's/^bat_ma=//p'); "
+            + "CAP=$(printf '%s\\n' \"$SNAP\" | sed -n 's/^bat_capacity=//p'); "
+            + "printf '%s,%s,%s\\n' \"$(date +%s)\" \"$MA\" \"$CAP\" >> " + OVERLAY_HISTORY + " 2>/dev/null; "
             + "tail -n 600 " + OVERLAY_HISTORY + " > " + OVERLAY_HISTORY + ".tmp 2>/dev/null && "
             + "mv " + OVERLAY_HISTORY + ".tmp " + OVERLAY_HISTORY + " 2>/dev/null; ";
 
@@ -102,7 +105,7 @@ public final class Su {
 
     /** Snapshot lengkap + tulis sampel ke overlay_history untuk overlay mengambang. */
     public static State readSnapshotLog() {
-        return parse(run("sh " + CTL + " status; " + OVERLAY_LOG + EXTRAS).out);
+        return parse(run(SNAPSHOT_AND_LOG + EXTRAS).out);
     }
 
     public static void setOverlayFlag(boolean on) {
